@@ -7,7 +7,7 @@ from clutchlab.scenarios import DEMO_SCENARIO, PRESETS, Scenario, from_controls
 from clutchlab.analytics import possession_timeline, margin_statistics
 from clutchlab.reports import distribution_csv, analysis_report, validation_errors_csv
 
-from clutchlab.charts import BLUE, LIME, distribution_chart, sensitivity_chart
+from clutchlab.charts import BLUE, LIME, distribution_chart, sensitivity_chart, posterior_chart
 from clutchlab.data import (CsvValidationError, MAX_DURATION_SECONDS, MIN_SAMPLES,
                             derive_policies, duration_audit, parse_csv, shot_summary)
 from clutchlab.engine import (GameState, TeamPolicy, decision_message, exact_outcome,
@@ -218,6 +218,8 @@ with data_tab:
                 st.table(duration_audit(records))
             st.markdown("**Shot accuracy · Beta(1,1) prior**")
             st.caption("Posterior mean = (makes + 1) / (attempts + 2). Intervals below are equal-tailed 90% posterior credible intervals for the unknown shooting rate.")
+            st.plotly_chart(posterior_chart(shot_summary(records),home,away),width="stretch",key="posterior_chart")
+            st.caption("Green intervals: 90% posterior uncertainty about accuracy. Blue diamonds: current model inputs. Zero-attempt intervals show only the prior.")
             st.dataframe(shot_summary(records), hide_index=True, width="stretch",
                          column_config={name: st.column_config.NumberColumn(format="%.2f%%") for name in ("Posterior mean (%)", "90% posterior low (%)", "90% posterior high (%)")})
             st.info(f"Few shots leave more uncertainty about the true make rate. At least {MIN_SAMPLES} attempts per shot category are required to apply that accuracy; this minimum is a product rule, not a guarantee of precision. A zero-attempt category shows the prior only.")

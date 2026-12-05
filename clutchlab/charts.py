@@ -56,3 +56,21 @@ def sensitivity_chart(result: Sensitivity, current_p: float, two: Outcome, three
                       yaxis_title="Exact regulation-win probability (%)",
                       xaxis_range=[0, 100], yaxis_rangemode="tozero", hovermode="x unified")
     return style(fig, height=380)
+
+
+def posterior_chart(summary, home, away):
+    labels=[f"{r['Team']} · {r['Shot']}P (n={r['Attempts']})" for r in summary]
+    means=[r["Posterior mean (%)"] for r in summary]
+    fig=go.Figure()
+    fig.add_scatter(x=means,y=labels,mode="markers",name="Posterior mean + 90% interval",
+                    marker=dict(size=10,color=LIME),
+                    error_x=dict(type="data",symmetric=False,
+                                 array=[r["90% posterior high (%)"]-m for r,m in zip(summary,means)],
+                                 arrayminus=[m-r["90% posterior low (%)"] for r,m in zip(summary,means)]),
+                    hovertemplate="%{y}<br>Posterior mean: %{x:.2f}%<extra></extra>")
+    current=[getattr(home if r["Team"]=="home" else away,"two_pct" if r["Shot"]==2 else "three_pct")*100 for r in summary]
+    fig.add_scatter(x=current,y=labels,mode="markers",name="Current model setting",
+                    marker=dict(size=9,color=BLUE,symbol="diamond"),
+                    hovertemplate="%{y}<br>Current setting: %{x:.2f}%<extra></extra>")
+    fig.update_layout(xaxis_title="Shot make probability (%)",yaxis_title="Team / shot category (attempts)",xaxis_range=[0,100])
+    return style(fig,height=340)
