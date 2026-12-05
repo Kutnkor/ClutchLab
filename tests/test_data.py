@@ -75,3 +75,20 @@ def test_posterior_interval_narrows_with_more_observations():
     width = lambda row: row["90% posterior high (%)"] - row["90% posterior low (%)"]
     assert width(large) < width(small)
     assert small["Posterior mean (%)"] == large["Posterior mean (%)"] == 50
+
+
+@pytest.mark.parametrize("as_bytes",[False,True])
+def test_byte_limit_applies_outside_the_ui(monkeypatch,as_bytes):
+    from clutchlab import data
+    payload=HEADER+"home,2,1,10\n"
+    monkeypatch.setattr(data,"MAX_UPLOAD_BYTES",len(payload.encode()))
+    assert len(parse_csv(payload.encode() if as_bytes else payload))==1
+    oversized=payload+"\n"
+    with pytest.raises(CsvValidationError,match="5 MB"):
+        parse_csv(oversized.encode() if as_bytes else oversized)
+
+
+def test_row_limit_rejects_whole_file_at_the_first_excess_line():
+    with pytest.raises(CsvValidationError) as info:
+        parse_csv(HEADER+"home,2,1,10\n"*50_001)
+    assert info.value.issues[0].line==50_002

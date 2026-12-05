@@ -12,6 +12,7 @@ from clutchlab.engine import TeamPolicy
 SCHEMA = ("team", "shot_type", "made", "possession_seconds")
 MIN_SAMPLES = 5
 MAX_ROWS = 50_000
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_DURATION_SECONDS = (1 << 53) - 1  # Largest safe integer for browser number inputs.
 
 
@@ -36,6 +37,9 @@ class CsvValidationError(ValueError):
 
 
 def parse_csv(content: bytes | str) -> list[ShotRecord]:
+    size = len(content) if isinstance(content, bytes) else len(content.encode("utf-8"))
+    if size > MAX_UPLOAD_BYTES:
+        raise CsvValidationError([CsvIssue(1, "CSV exceeds the 5 MB upload limit.")])
     if isinstance(content, bytes):
         try:
             content = content.decode("utf-8-sig")
