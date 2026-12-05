@@ -19,8 +19,9 @@ def main(argv=None):
         scenario=Scenario.from_json(args.scenario.read_bytes()) if args.scenario else DEMO_SCENARIO
         overrides={k:getattr(args,k) for k in ("trials","seed") if getattr(args,k) is not None}
         scenario=replace(scenario,**overrides)
-        exact=[exact_outcome(scenario.state,scenario.home,scenario.away,s) for s in (2,3)]
-        samples=[simulate(scenario.state,scenario.home,scenario.away,s,trials=scenario.trials,seed=scenario.seed) for s in (2,3)]
+        exact=[exact_outcome(scenario.state,scenario.home,scenario.away,s,scenario.forced_three_pct if s==3 else None) for s in (2,3)]
+        samples=[simulate(scenario.state,scenario.home,scenario.away,s,trials=scenario.trials,seed=scenario.seed,
+                          forced_three_pct=scenario.forced_three_pct if s==3 else None) for s in (2,3)]
         report=analysis_report(scenario,*exact,*samples,sensitivity(scenario.state,scenario.home,scenario.away))
         if args.output:
             args.output.write_text(report,encoding="utf-8")

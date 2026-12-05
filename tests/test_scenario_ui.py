@@ -27,3 +27,14 @@ def test_practice_scenario_loads_only_on_button():
     assert app.number_input(key="seconds").value==12
     assert app.metric[0].value=="55.00%"
     assert app.metric[3].value=="36.00%"
+
+
+def test_next_three_override_changes_the_forced_shot_only():
+    app=AppTest.from_file(str(Path(__file__).resolve().parents[1]/"app.py")).run()
+    app.number_input(key="seconds").set_value(12)
+    app.number_input(key="home_score").set_value(75)
+    app.checkbox(key="override_next_three").check().run()
+    app.number_input(key="next_three_accuracy").set_value(100.0).run()
+    assert not app.exception
+    assert app.metric[3].value=="100.00%"
+    assert app.number_input(key="home_three").value==36

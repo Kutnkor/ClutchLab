@@ -2,7 +2,7 @@
 import json
 from dataclasses import asdict, dataclass, replace
 
-from clutchlab.engine import GameState, TeamPolicy, _integer
+from clutchlab.engine import GameState, TeamPolicy, _integer, _probability
 
 
 @dataclass(frozen=True)
@@ -15,6 +15,7 @@ class Scenario:
     away: TeamPolicy
     trials: int = 20_000
     seed: int = 42
+    forced_three_pct: float | None = None
 
     def __post_init__(self):
         for name, maximum in (("home_score", 300), ("away_score", 300), ("seconds", 600),
@@ -28,6 +29,8 @@ class Scenario:
         if max(self.home.possession_seconds, self.away.possession_seconds) > (1 << 53) - 1:
             raise ValueError("Possession duration exceeds the browser's supported integer range.")
         self.state  # Validate possession using the engine's contract.
+        if self.forced_three_pct is not None:
+            _probability(self.forced_three_pct,"Next forced three")
 
     @property
     def state(self):
@@ -66,6 +69,8 @@ class Scenario:
             p = getattr(self, team)
             result.update({f"{team}_two": p.two_pct*100, f"{team}_three": p.three_pct*100,
                            f"{team}_share": p.three_share*100, f"{team}_duration": p.possession_seconds})
+        result.update(override_next_three=self.forced_three_pct is not None,
+                      next_three_accuracy=100*(self.home.three_pct if self.forced_three_pct is None else self.forced_three_pct))
         return result
 
 
@@ -81,4 +86,5 @@ PRESETS = {
 def from_controls(values):
     teams = {team: TeamPolicy(values[f"{team}_two"]/100, values[f"{team}_three"]/100,
                               values[f"{team}_share"]/100, values[f"{team}_duration"]) for team in ("home", "away")}
-    return Scenario(**{k: values[k] for k in ("home_score", "away_score", "seconds", "possession", "trials", "seed")}, **teams)
+    forced=values["next_three_accuracy"]/100 if values.get("override_next_three",False) else None
+    return Scenario(**{k: values[k] for k in ("home_score", "away_score", "seconds", "possession", "trials", "seed")}, **teams,forced_three_pct=forced)

@@ -91,10 +91,10 @@ def current_policy(team):
 
 
 @st.cache_data(show_spinner=False)
-def calculate(state, home, away, trials, seed):
-    return (exact_outcome(state, home, away, 2), exact_outcome(state, home, away, 3),
+def calculate(state, home, away, trials, seed, forced_three_pct=None):
+    return (exact_outcome(state, home, away, 2), exact_outcome(state, home, away, 3,forced_three_pct),
             simulate(state, home, away, 2, trials=trials, seed=seed),
-            simulate(state, home, away, 3, trials=trials, seed=seed),
+            simulate(state, home, away, 3, trials=trials, seed=seed,forced_three_pct=forced_three_pct),
             sensitivity(state, home, away))
 
 
@@ -113,6 +113,11 @@ with st.sidebar:
         st.number_input("Time remaining (s)", 0, 600, key="seconds")
         st.selectbox("Possession", ["home", "away"], format_func=lambda x: "Home · our team" if x == "home" else "Away · opponent", key="possession")
     policy_controls("home", "Home · our team")
+    with st.expander("Override only the next home three"):
+        st.checkbox("Use a different next-three accuracy",key="override_next_three")
+        st.number_input("Forced next 3P accuracy (%)",0.0,100.0,step=1.0,key="next_three_accuracy",
+                        disabled=not st.session_state.override_next_three)
+        st.caption("Optional: changes the forced shot only. Later home threes keep the home team setting.")
     policy_controls("away", "Away · opponent")
     with st.expander("Monte Carlo settings"):
         st.number_input("Simulation trials", 1000, 200_000, step=1000, key="trials")
@@ -121,7 +126,9 @@ with st.sidebar:
 
 home, away = current_policy("home"), current_policy("away")
 state = GameState(st.session_state.seconds, st.session_state.home_score - st.session_state.away_score, st.session_state.possession)
-two, three, mc_two, mc_three, sweep = calculate(state, home, away, st.session_state.trials, st.session_state.seed)
+forced_three_pct=st.session_state.next_three_accuracy/100 if st.session_state.override_next_three else None
+effective_next_three=home.three_pct if forced_three_pct is None else forced_three_pct
+two, three, mc_two, mc_three, sweep = calculate(state, home, away, st.session_state.trials, st.session_state.seed,forced_three_pct)
 turns = possession_schedule(state, home, away)
 
 st.markdown('<div class="eyebrow">THE NEXT POSSESSION</div>', unsafe_allow_html=True)
@@ -165,7 +172,7 @@ with lab:
     st.caption(f"Take a 3 − Take a 2: {delta:+.4f} percentage points. Differences below 0.1 pp are labelled ‘very close’; this is a display threshold, not a significance test.")
     st.subheader("Where does the decision change?")
     st.caption("Vary only the make probability of the next forced three. Every later possession keeps the current team settings.")
-    st.plotly_chart(sensitivity_chart(sweep, home.three_pct, two, three), width="stretch", key="sensitivity_chart")
+    st.plotly_chart(sensitivity_chart(sweep, effective_next_three, two, three), width="stretch", key="sensitivity_chart")
     if sweep.status == "crossing":
         st.info(f"Break-even next-three accuracy: {sweep.crossing:.2%}. Both decisions have the same exact win probability at this point.")
     elif sweep.status == "identical":

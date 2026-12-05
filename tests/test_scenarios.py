@@ -24,3 +24,10 @@ def test_import_does_not_bypass_ui_ranges(field,value):
     payload[field]=value
     with pytest.raises(ValueError):
         Scenario.from_json(json.dumps(payload))
+
+
+def test_next_three_override_survives_json_and_control_roundtrips():
+    scenario=replace(DEMO_SCENARIO,forced_three_pct=.8)
+    assert Scenario.from_json(scenario.to_json())==scenario
+    assert from_controls(scenario.controls())==scenario
+    assert scenario.home.three_pct==.36
