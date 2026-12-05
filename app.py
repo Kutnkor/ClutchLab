@@ -3,6 +3,7 @@ from pathlib import Path
 
 import streamlit as st
 from clutchlab.scenarios import DEMO_SCENARIO, PRESETS, Scenario, from_controls
+from clutchlab.analytics import possession_timeline
 
 from clutchlab.charts import BLUE, LIME, distribution_chart, sensitivity_chart
 from clutchlab.data import (CsvValidationError, MAX_DURATION_SECONDS, MIN_SAMPLES,
@@ -239,4 +240,10 @@ with model_tab:
     - **Monte Carlo:** sample those same transitions with a NumPy seed. Its 95% Wilson interval describes simulation sampling uncertainty. The same seed is used for both choices; the two samples are paired, not independent experiments.
     """)
     st.write(f"Current schedule: **{sum(t.team == 'home' for t in turns)} home / {sum(t.team == 'away' for t in turns)} away** completed possessions.")
+    with st.expander("Audit the possession timeline"):
+        timeline = possession_timeline(state, home, away)
+        if timeline:
+            st.table(timeline)
+        else:
+            st.write("No shot completes before the final buzzer.")
     st.caption("Home possession duration is used for both forced shot types. The break-even curve is straight because only one shot probability changes. These are conditional model results, not calibrated real-world win forecasts.")
