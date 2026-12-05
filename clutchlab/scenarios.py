@@ -73,6 +73,10 @@ class Scenario:
                       next_three_accuracy=100*(self.home.three_pct if self.forced_three_pct is None else self.forced_three_pct))
         return result
 
+    def swap_policies(self):
+        """Exchange team assumptions while preserving the match situation."""
+        return replace(self,home=self.away,away=self.home)
+
 
 DEMO_SCENARIO = Scenario(72, 76, 84, "home", TeamPolicy(.55, .36, .4, 12), TeamPolicy(.52, .34, .35, 14))
 PRESETS = {

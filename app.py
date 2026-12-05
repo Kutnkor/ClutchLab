@@ -60,6 +60,10 @@ def restore_scenario(scenario):
     st.session_state.pop("applied_values", None)
 
 
+def swap_policies():
+    restore_scenario(from_controls(st.session_state).swap_policies())
+
+
 def apply_csv(policies, provenance):
     imported = {}
     for team, policy in policies.items():
@@ -118,6 +122,8 @@ with st.sidebar:
                         disabled=not st.session_state.override_next_three)
         st.caption("Optional: changes the forced shot only. Later home threes keep the home team setting.")
     policy_controls("away", "Away · opponent")
+    st.button("Swap team policies",on_click=swap_policies,use_container_width=True)
+    st.caption("Swap shooting rates, shot mix and durations. Scores, clock and possession stay as entered.")
     with st.expander("Monte Carlo settings"):
         st.number_input("Simulation trials", 1000, 200_000, step=1000, key="trials")
         st.number_input("Random seed", 0, 2_147_483_647, key="seed")

@@ -38,3 +38,15 @@ def test_next_three_override_changes_the_forced_shot_only():
     assert not app.exception
     assert app.metric[3].value=="100.00%"
     assert app.number_input(key="home_three").value==36
+
+
+def test_swap_policies_keeps_the_match_situation():
+    import pytest
+    app=AppTest.from_file(str(Path(__file__).resolve().parents[1]/"app.py")).run()
+    next(b for b in app.button if b.label=="Swap team policies").click().run()
+    assert not app.exception
+    assert app.number_input(key="home_two").value==52
+    assert app.number_input(key="away_two").value==pytest.approx(55)
+    assert app.number_input(key="home_duration").value==14
+    assert app.number_input(key="home_score").value==72
+    assert app.selectbox(key="possession").value=="home"
