@@ -4,6 +4,7 @@ from pathlib import Path
 import streamlit as st
 from clutchlab.scenarios import DEMO_SCENARIO, PRESETS, Scenario, from_controls
 from clutchlab.analytics import possession_timeline, margin_statistics
+from clutchlab.reports import distribution_csv
 
 from clutchlab.charts import BLUE, LIME, distribution_chart, sensitivity_chart
 from clutchlab.data import (CsvValidationError, MAX_DURATION_SECONDS, MIN_SAMPLES,
@@ -182,6 +183,8 @@ with lab:
             st.caption(f"95% Wilson interval: {lo:.2%}–{hi:.2%} · Simulation sampling uncertainty")
             st.caption(f"Simulation − exact: {(sample.outcome.win-result.win)*100:+.3f} pp · {sample.trials:,} trials · seed {sample.seed}")
     st.caption("Wilson intervals describe simulated win-rate sampling error under fixed inputs. They do not measure how well this simplified model matches real basketball.")
+    st.download_button("Download final-margin distributions", distribution_csv(two,three,mc_two,mc_three),
+                       "clutchlab_distributions.csv", "text/csv")
 
 with data_tab:
     st.subheader("Bring your own possessions")
