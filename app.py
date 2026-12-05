@@ -94,7 +94,7 @@ def current_policy(team):
                       st.session_state[f"{team}_duration"])
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False,max_entries=64)
 def calculate(state, home, away, trials, seed, forced_three_pct=None):
     paired=simulate_pair(state,home,away,trials=trials,seed=seed,forced_three_pct=forced_three_pct)
     return (exact_outcome(state, home, away, 2), exact_outcome(state, home, away, 3,forced_three_pct),

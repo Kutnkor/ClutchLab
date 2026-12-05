@@ -202,3 +202,11 @@ def test_probability_contract_rejects_wrong_numeric_types(value,policy):
 def test_forced_shot_is_a_whole_integer_choice_even_at_zero_clock(shot,policy):
     with pytest.raises(ValueError):
         exact_outcome(GameState(0,0),policy,policy,shot)
+
+
+def test_long_deterministic_horizon_keeps_exact_margin_without_padding():
+    home=TeamPolicy(1,1,0,1)
+    away=TeamPolicy(0,0,0,1)
+    state=GameState(6000,5)
+    assert exact_outcome(state,home,away,2).distribution=={6005:1}
+    assert exact_outcome(state,home,away,3).distribution=={6006:1}

@@ -154,7 +154,12 @@ def exact_outcome(state: GameState, home: TeamPolicy, away: TeamPolicy,
         if team == "away":
             probabilities = probabilities[::-1]
             offset -= 3
-        mass = np.convolve(mass, probabilities)
+        # Deterministic and two-only turns need no impossible leading/trailing
+        # support. Shift the origin before trimming, including away's negatives.
+        support=np.flatnonzero(probabilities)
+        first,last=int(support[0]),int(support[-1])+1
+        offset += first
+        mass = np.convolve(mass, probabilities[first:last])
     return _outcome(np.arange(offset, offset + len(mass)), mass)
 
 
