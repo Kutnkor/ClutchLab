@@ -4,7 +4,7 @@ from dataclasses import asdict
 
 import streamlit as st
 from clutchlab.scenarios import DEMO_SCENARIO, PRESETS, Scenario, from_controls
-from clutchlab.analytics import possession_timeline, margin_statistics
+from clutchlab.analytics import possession_timeline, margin_statistics, distribution_distance
 from clutchlab.reports import distribution_csv, analysis_report, validation_errors_csv
 
 from clutchlab.charts import BLUE, LIME, distribution_chart, sensitivity_chart, posterior_chart
@@ -189,6 +189,8 @@ with lab:
             st.write(f"Monte Carlo win: **{sample.outcome.win:.2%}** · Exact: **{result.win:.2%}**")
             st.caption(f"95% Wilson interval: {lo:.2%}–{hi:.2%} · Simulation sampling uncertainty")
             st.caption(f"Simulation − exact: {(sample.outcome.win-result.win)*100:+.3f} pp · {sample.trials:,} trials · seed {sample.seed}")
+            distance=distribution_distance(result,sample.outcome)
+            st.caption(f"Full-distribution distance (total variation): {distance['total_variation']:.2%} probability mass. Largest single-margin error: {distance['max_pointwise_error']*100:.3f} pp. Zero means identical distributions.")
     st.caption("Wilson intervals describe simulated win-rate sampling error under fixed inputs. They do not measure how well this simplified model matches real basketball.")
     lo,hi=paired.win_difference_interval
     st.write(f"Paired Monte Carlo win difference (3 − 2): **{paired.win_difference*100:+.3f} pp**.")

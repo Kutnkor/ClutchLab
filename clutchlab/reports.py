@@ -4,6 +4,7 @@ import io
 import json
 from dataclasses import asdict
 from clutchlab import __version__
+from clutchlab.analytics import distribution_distance, margin_statistics
 
 
 def analysis_report(scenario,two,three,mc_two,mc_three,sweep):
@@ -13,7 +14,9 @@ def analysis_report(scenario,two,three,mc_two,mc_three,sweep):
             "break_even_next_three_probability":sweep.crossing,"sensitivity_status":sweep.status,
             "choices":{}}
     for label,exact,sample in (("take_2",two,mc_two),("take_3",three,mc_three)):
-        result["choices"][label]={"exact":asdict(exact),"monte_carlo":asdict(sample)}
+        result["choices"][label]={"exact":asdict(exact),"monte_carlo":asdict(sample),
+                                  "margin_statistics":margin_statistics(exact),
+                                  "distribution_distance":distribution_distance(exact,sample.outcome)}
     return json.dumps(result,indent=2,allow_nan=False)+"\n"
 
 

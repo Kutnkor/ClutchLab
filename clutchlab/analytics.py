@@ -27,3 +27,10 @@ def margin_statistics(outcome):
         return max(outcome.distribution)
     return {"mean": mean, "standard_deviation": sqrt(max(0,variance)),
             "p05": quantile(.05), "p95": quantile(.95)}
+
+
+def distribution_distance(exact,sampled):
+    """Total variation and largest pointwise error, both in fraction units."""
+    errors=[abs(exact.distribution.get(m,0)-sampled.distribution.get(m,0))
+            for m in set(exact.distribution)|set(sampled.distribution)]
+    return {"total_variation":.5*sum(errors),"max_pointwise_error":max(errors,default=0.)}

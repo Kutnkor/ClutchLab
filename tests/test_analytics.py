@@ -19,3 +19,11 @@ def test_exact_margin_moments_and_discrete_quantiles():
     assert stats["standard_deviation"]==pytest.approx(.96**.5)
     assert (stats["p05"],stats["p95"])==(0,2)
     assert margin_statistics(Outcome(0,0,1,{-4:1}))["standard_deviation"]==0
+
+
+def test_distribution_distance_accounts_for_nonoverlapping_support():
+    from clutchlab.analytics import distribution_distance
+    a=Outcome(1,0,0,{1:1})
+    b=Outcome(0,1,0,{0:1})
+    assert distribution_distance(a,b)=={"total_variation":1,"max_pointwise_error":1}
+    assert distribution_distance(a,a)=={"total_variation":0,"max_pointwise_error":0}
