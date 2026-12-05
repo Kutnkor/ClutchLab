@@ -11,7 +11,7 @@ from clutchlab.charts import BLUE, LIME, distribution_chart, sensitivity_chart, 
 from clutchlab.data import (CsvValidationError, MAX_DURATION_SECONDS, MIN_SAMPLES,
                             derive_policies, duration_audit, parse_csv, shot_summary)
 from clutchlab.engine import (GameState, TeamPolicy, decision_message, exact_outcome,
-                             possession_schedule, sensitivity, simulate)
+                             possession_schedule, sensitivity, simulate_pair)
 
 ROOT = Path(__file__).resolve().parent
 DEMO = DEMO_SCENARIO.controls()
@@ -92,10 +92,9 @@ def current_policy(team):
 
 @st.cache_data(show_spinner=False)
 def calculate(state, home, away, trials, seed, forced_three_pct=None):
+    paired=simulate_pair(state,home,away,trials=trials,seed=seed,forced_three_pct=forced_three_pct)
     return (exact_outcome(state, home, away, 2), exact_outcome(state, home, away, 3,forced_three_pct),
-            simulate(state, home, away, 2, trials=trials, seed=seed),
-            simulate(state, home, away, 3, trials=trials, seed=seed,forced_three_pct=forced_three_pct),
-            sensitivity(state, home, away))
+            paired.two,paired.three,sensitivity(state, home, away),paired)
 
 
 with st.sidebar:
@@ -128,7 +127,7 @@ home, away = current_policy("home"), current_policy("away")
 state = GameState(st.session_state.seconds, st.session_state.home_score - st.session_state.away_score, st.session_state.possession)
 forced_three_pct=st.session_state.next_three_accuracy/100 if st.session_state.override_next_three else None
 effective_next_three=home.three_pct if forced_three_pct is None else forced_three_pct
-two, three, mc_two, mc_three, sweep = calculate(state, home, away, st.session_state.trials, st.session_state.seed,forced_three_pct)
+two, three, mc_two, mc_three, sweep, paired = calculate(state, home, away, st.session_state.trials, st.session_state.seed,forced_three_pct)
 turns = possession_schedule(state, home, away)
 
 st.markdown('<div class="eyebrow">THE NEXT POSSESSION</div>', unsafe_allow_html=True)
@@ -191,6 +190,9 @@ with lab:
             st.caption(f"95% Wilson interval: {lo:.2%}–{hi:.2%} · Simulation sampling uncertainty")
             st.caption(f"Simulation − exact: {(sample.outcome.win-result.win)*100:+.3f} pp · {sample.trials:,} trials · seed {sample.seed}")
     st.caption("Wilson intervals describe simulated win-rate sampling error under fixed inputs. They do not measure how well this simplified model matches real basketball.")
+    lo,hi=paired.win_difference_interval
+    st.write(f"Paired Monte Carlo win difference (3 − 2): **{paired.win_difference*100:+.3f} pp**.")
+    st.caption(f"95% Hoeffding interval for the difference: {lo*100:+.3f} to {hi*100:+.3f} pp. This conservative sampling bound uses paired trials; it is separate from each choice's Wilson interval.")
     st.download_button("Download final-margin distributions", distribution_csv(two,three,mc_two,mc_three),
                        "clutchlab_distributions.csv", "text/csv")
     st.download_button("Download full analysis JSON", analysis_report(from_controls(st.session_state),two,three,mc_two,mc_three,sweep),

@@ -173,3 +173,20 @@ def test_demo_matches_independent_rational_path_enumeration():
             reference[0 if margin > 0 else 1 if margin == 0 else 2] += probability
         result = exact_outcome(state, home, away, shot)
         assert (result.win, result.tie, result.loss) == pytest.approx([float(x) for x in reference], abs=1e-14)
+
+
+def test_paired_simulation_matches_individual_samples_and_uses_correct_sign(policy):
+    from clutchlab.engine import simulate_pair
+    state=GameState(10,-1)
+    paired=simulate_pair(state,policy,policy,trials=2000,seed=7)
+    assert paired.two==simulate(state,policy,policy,2,trials=2000,seed=7)
+    assert paired.three==simulate(state,policy,policy,3,trials=2000,seed=7)
+    assert paired.win_difference==pytest.approx(paired.three.outcome.win-paired.two.outcome.win)
+    assert paired.win_difference_interval[0] <= -.3 <= paired.win_difference_interval[1]
+
+
+def test_paired_interval_does_not_claim_certainty_from_identical_sample(policy):
+    from clutchlab.engine import simulate_pair
+    paired=simulate_pair(GameState(0,0),policy,policy,trials=1000)
+    assert paired.win_difference==0
+    assert paired.win_difference_interval[0]<0<paired.win_difference_interval[1]

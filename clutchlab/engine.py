@@ -4,7 +4,7 @@ Both solvers consume the very same possession schedule and point distributions.
 All margins and outcomes are from home's ("our team's") perspective.
 """
 from dataclasses import dataclass
-from math import isfinite, sqrt
+from math import isfinite, sqrt, log
 from numbers import Integral
 from typing import Literal
 
@@ -72,6 +72,14 @@ class Simulation:
     win_interval: tuple[float, float]
     trials: int
     seed: int
+
+
+@dataclass(frozen=True)
+class PairedSimulation:
+    two: Simulation
+    three: Simulation
+    win_difference: float
+    win_difference_interval: tuple[float,float]
 
 
 @dataclass(frozen=True)
@@ -162,9 +170,7 @@ def wilson_interval(successes: int, trials: int) -> tuple[float, float]:
     return max(0.0, center - half), min(1.0, center + half)
 
 
-def simulate(state: GameState, home: TeamPolicy, away: TeamPolicy,
-             forced_shot: Shot | None = None, *, trials: int = 20_000,
-             seed: int = 42, forced_three_pct: float | None = None) -> Simulation:
+def _sample_margins(state, home, away, forced_shot, trials, seed, forced_three_pct):
     _integer(trials, "Trials", 1)
     _integer(seed, "Seed", 0)
     rng = np.random.default_rng(seed)
@@ -175,9 +181,34 @@ def simulate(state: GameState, home: TeamPolicy, away: TeamPolicy,
         cumulative[-1] = 1.0  # Prevent roundoff from creating a nonexistent 4-point outcome.
         points = np.searchsorted(cumulative, rng.random(trials), side="right")
         margins += points if team == "home" else -points
+    return margins
+
+
+def _summarize_sample(margins, trials, seed):
     values, counts = np.unique(margins, return_counts=True)
     result = _outcome(values, counts / trials)
     return Simulation(result, wilson_interval(int(np.count_nonzero(margins > 0)), trials), trials, seed)
+
+
+def simulate(state: GameState, home: TeamPolicy, away: TeamPolicy,
+             forced_shot: Shot | None = None, *, trials: int = 20_000,
+             seed: int = 42, forced_three_pct: float | None = None) -> Simulation:
+    margins=_sample_margins(state,home,away,forced_shot,trials,seed,forced_three_pct)
+    return _summarize_sample(margins,trials,seed)
+
+
+def simulate_pair(state,home,away,*,trials=20_000,seed=42,forced_three_pct=None):
+    """Paired trials with a conservative 95% Hoeffding bound on E[I3-I2].
+
+    Each independent trial difference lies in [-1,1]. Unlike a normal
+    approximation, this bound remains non-degenerate when no discordance is seen.
+    """
+    two=_sample_margins(state,home,away,2,trials,seed,None)
+    three=_sample_margins(state,home,away,3,trials,seed,forced_three_pct)
+    difference=float(np.mean((three>0).astype(float)-(two>0).astype(float)))
+    half=sqrt(2*log(40)/trials)
+    interval=(max(-1.,difference-half),min(1.,difference+half))
+    return PairedSimulation(_summarize_sample(two,trials,seed),_summarize_sample(three,trials,seed),difference,interval)
 
 
 def sensitivity(state: GameState, home: TeamPolicy, away: TeamPolicy) -> Sensitivity:
