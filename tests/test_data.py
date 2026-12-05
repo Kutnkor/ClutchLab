@@ -105,3 +105,12 @@ def test_nul_byte_has_line_number_and_encoding_guidance():
         parse_csv(HEADER+"home,2,1,10\x00\n")
     assert info.value.issues[0].line==2
     assert "UTF-8" in str(info.value)
+
+
+def test_duration_audit_shows_raw_median_range_and_missing_team():
+    from clutchlab.data import duration_audit
+    records=parse_csv(HEADER+"home,2,1,8.5\nhome,3,0,20\n")
+    home,away=duration_audit(records)
+    assert home=={"Team":"home","Possessions":2,"Minimum (s)":8.5,"Median (s)":14.25,"Maximum (s)":20}
+    assert away["Possessions"]==0
+    assert away["Median (s)"] is None

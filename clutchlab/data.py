@@ -111,6 +111,17 @@ def shot_summary(records: list[ShotRecord]) -> list[dict]:
     return summary
 
 
+def duration_audit(records: list[ShotRecord]) -> list[dict]:
+    rows=[]
+    for team in ("home","away"):
+        values=[r.possession_seconds for r in records if r.team==team]
+        rows.append({"Team":team,"Possessions":len(values),
+                     "Minimum (s)":min(values) if values else None,
+                     "Median (s)":median(values) if values else None,
+                     "Maximum (s)":max(values) if values else None})
+    return rows
+
+
 def derive_policies(records: list[ShotRecord], home: TeamPolicy, away: TeamPolicy
                     ) -> tuple[dict[str, TeamPolicy], list[dict]]:
     """Use >=5 observations per relevant estimate; report every fallback."""

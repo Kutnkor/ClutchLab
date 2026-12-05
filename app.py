@@ -1,5 +1,6 @@
 """Run with: python -m streamlit run app.py"""
 from pathlib import Path
+from dataclasses import asdict
 
 import streamlit as st
 from clutchlab.scenarios import DEMO_SCENARIO, PRESETS, Scenario, from_controls
@@ -8,7 +9,7 @@ from clutchlab.reports import distribution_csv, analysis_report, validation_erro
 
 from clutchlab.charts import BLUE, LIME, distribution_chart, sensitivity_chart
 from clutchlab.data import (CsvValidationError, MAX_DURATION_SECONDS, MIN_SAMPLES,
-                            derive_policies, parse_csv, shot_summary)
+                            derive_policies, duration_audit, parse_csv, shot_summary)
 from clutchlab.engine import (GameState, TeamPolicy, decision_message, exact_outcome,
                              possession_schedule, sensitivity, simulate)
 
@@ -211,6 +212,10 @@ with data_tab:
             st.download_button("Download CSV validation errors",validation_errors_csv(error.issues),"clutchlab_csv_errors.csv","text/csv")
         else:
             st.success(f"Validated {len(records):,} shot possessions.")
+            with st.expander("Inspect uploaded records and possession durations"):
+                st.caption(f"First {min(50,len(records))} records shown in original order. These are observations; the model uses a rounded team median.")
+                st.table([asdict(record) for record in records[:50]])
+                st.table(duration_audit(records))
             st.markdown("**Shot accuracy · Beta(1,1) prior**")
             st.caption("Posterior mean = (makes + 1) / (attempts + 2). Intervals below are equal-tailed 90% posterior credible intervals for the unknown shooting rate.")
             st.dataframe(shot_summary(records), hide_index=True, width="stretch",
