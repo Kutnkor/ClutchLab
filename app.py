@@ -4,7 +4,7 @@ from pathlib import Path
 import streamlit as st
 from clutchlab.scenarios import DEMO_SCENARIO, PRESETS, Scenario, from_controls
 from clutchlab.analytics import possession_timeline, margin_statistics
-from clutchlab.reports import distribution_csv, analysis_report
+from clutchlab.reports import distribution_csv, analysis_report, validation_errors_csv
 
 from clutchlab.charts import BLUE, LIME, distribution_chart, sensitivity_chart
 from clutchlab.data import (CsvValidationError, MAX_DURATION_SECONDS, MIN_SAMPLES,
@@ -203,7 +203,12 @@ with data_tab:
             records = parse_csv(content)
         except CsvValidationError as error:
             st.error("CSV rejected. Fix the rows below and upload again. No team settings were changed.")
+            for issue in error.issues[:5]:
+                st.write(f"Line {issue.line}: {issue.message}")
+            if len(error.issues)>5:
+                st.caption(f"Showing the first 5 of {len(error.issues):,} issues in text; the table and download include every issue.")
             st.dataframe([{"CSV line": issue.line, "Problem": issue.message} for issue in error.issues], hide_index=True, width="stretch")
+            st.download_button("Download CSV validation errors",validation_errors_csv(error.issues),"clutchlab_csv_errors.csv","text/csv")
         else:
             st.success(f"Validated {len(records):,} shot possessions.")
             st.markdown("**Shot accuracy · Beta(1,1) prior**")

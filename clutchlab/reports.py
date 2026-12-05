@@ -25,3 +25,11 @@ def distribution_csv(two, three, mc_two, mc_three):
         for margin in sorted(set(exact.distribution)|set(sample.outcome.distribution)):
             writer.writerow([label,margin,exact.distribution.get(margin,0),sample.outcome.distribution.get(margin,0)])
     return output.getvalue()
+
+
+def validation_errors_csv(issues):
+    output=io.StringIO(newline="")
+    writer=csv.writer(output)
+    writer.writerow(["csv_line","problem"])
+    writer.writerows((issue.line,issue.message) for issue in issues)
+    return output.getvalue()

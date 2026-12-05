@@ -30,3 +30,10 @@ def test_full_report_can_reconstruct_inputs_and_exact_results():
     assert report["probability_unit"]=="fraction"
     assert report["choices"]["take_2"]["exact"]["win"]==values[0].win
     assert report["choices"]["take_3"]["monte_carlo"]["seed"]==42
+
+
+def test_validation_export_quotes_messages_and_keeps_physical_line_numbers():
+    from clutchlab.data import CsvIssue
+    from clutchlab.reports import validation_errors_csv
+    rows=list(csv.DictReader(io.StringIO(validation_errors_csv([CsvIssue(3,"Wrong team, shot or value.")]))))
+    assert rows==[{"csv_line":"3","problem":"Wrong team, shot or value."}]
