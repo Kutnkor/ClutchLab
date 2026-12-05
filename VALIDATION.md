@@ -1,4 +1,4 @@
-# Local validation
+# Local validation — v0.4
 
 Verified on 5 December 2026 (Europe/Istanbul).
 
@@ -12,7 +12,7 @@ Verified on 5 December 2026 (Europe/Istanbul).
 
 ## Automated checks
 
-- `python -m pytest -q`: **58 passed**.
+- `python -m pytest -q`: **104 passed**.
 - `python -m pip check`: **No broken requirements found**.
 - An independent reference test enumerates all 486 scoring paths with rational arithmetic and agrees with both demo DP results to 1e-14.
 - Release archive is extracted into a fresh folder and the same suite is run against that source before delivery.
@@ -41,6 +41,14 @@ Break-even forced-three accuracy: **23.916849680%**. Trials: 20,000; seed: 42.
 
 ## Verification limits
 
-- GitHub Actions is configured but has not run remotely. No repository was pushed or published.
+- The repository is public at https://github.com/Kutnkor/ClutchLab. Current remote CI status is shown on its Actions page.
 - No live-game dataset or empirical calibration was supplied. Results validate the specified mathematical model, not real-world forecasting accuracy.
 - Posterior input uncertainty is displayed but not propagated into win probabilities.
+
+## v0.4 follow-up verification
+
+- 104 tests pass locally, including scenario/preset flows, imports, exports, CLI behavior, numeric guards and a 6,000-second deterministic DP horizon.
+- Branch-aware coverage: 92.14% across `clutchlab`; CI enforces a minimum of 80%. CLI child-process execution is tested but not included in the measured coverage.
+- Native browser checks verified unchanged demo results, a JSON report download, the synthetic dataset's posterior chart, practice preset loading, a forced-next-three override reaching 100% win in the one-shot-down-one case, and demo reset.
+- The final inspected browser console had no captured errors.
+- Twenty nonempty improvement commits follow the original implementation. No contribution timestamps were backdated.

@@ -4,6 +4,8 @@ Down four with 84 seconds left. Which shot gives you the best chance to win?
 
 ClutchLab is a local basketball decision lab. Compare forcing a two or a three on your team's next possession using exact dynamic programming, then check the result with reproducible Monte Carlo simulation. The English Streamlit interface includes a next-three sensitivity chart, both final-margin distributions, and optional CSV-based team estimates. No API keys, accounts or external data services are required at runtime.
 
+Source: [Kutnkor/ClutchLab](https://github.com/Kutnkor/ClutchLab). See [CHANGELOG.md](CHANGELOG.md) for the twenty v0.4 improvements and [CONTRIBUTING.md](CONTRIBUTING.md) for development instructions.
+
 ## Quick start
 
 Requires Python 3.11 or newer. From this repository:
@@ -15,7 +17,7 @@ python -m pip install -r requirements-lock.txt
 python -m streamlit run app.py
 ```
 
-Open the local URL printed by Streamlit (normally `http://localhost:8501`). On Windows, activate with `.venv\Scripts\activate`. `requirements-lock.txt` pins the packages used for local verification; `requirements.txt` lists the compatible direct dependency ranges. Internet access is needed to install packages, but the running app works locally without network data access. SciPy supplies the Beta posterior quantiles.
+Open the local URL printed by Streamlit (normally `http://localhost:8501`). On Windows, activate with `.venv\Scripts\activate`. `requirements-lock.txt` pins the packages used for local verification; `requirements.txt` lists compatible runtime dependency ranges; `requirements-dev.txt` adds test and coverage tools. The lock file includes the locally tested development environment. Internet access is needed to install packages, but the running app works locally without network data access. SciPy supplies the Beta posterior quantiles.
 
 ## Demo assumptions and calculated result
 
@@ -107,7 +109,7 @@ python -m pytest -q
 
 The suite tests terminal win/tie/loss states, hand-computed one-possession probabilities, buzzer/unfinished shots, switching/forcing rules with away possession, seed reproducibility, Monte Carlo convergence, mass conservation, Wilson intervals, sensitivity intersections, posterior estimates, CSV validation/fallbacks, and Streamlit flows for demo/settings/reset/import. AppTest uploader tests inject only the uploaded byte stream because AppTest does not offer a native uploader setter; the real CSV parser, preview and apply callback still run. The native browser uploader was also exercised locally with the synthetic file.
 
-GitHub Actions is configured to run the suite on Python 3.11 and 3.12. Local verification uses Python 3.11 on macOS; the remote CI matrix is configured, not yet executed. See [`VALIDATION.md`](VALIDATION.md) for the actual local results.
+GitHub Actions is configured to run the suite on Python 3.11 and 3.12. Local verification uses Python 3.11 on macOS; current remote CI results are on the repository’s Actions page. See [`VALIDATION.md`](VALIDATION.md) for the actual local results.
 
 ## Repository map
 
@@ -126,7 +128,7 @@ requirements-lock.txt        Locally tested pinned dependency set
 
 ## Upload to GitHub
 
-No remote repository is created or published by this app. The source archive excludes `.venv`, caches, logs and work files. After extracting it, create an empty GitHub repository, then run from the extracted folder:
+The public source repository is [Kutnkor/ClutchLab](https://github.com/Kutnkor/ClutchLab). The app itself never creates repositories or publishes observations. The source archive excludes `.venv`, caches, logs and work files. After extracting it, create an empty GitHub repository, then run from the extracted folder:
 
 ```bash
 git init
@@ -140,3 +142,29 @@ git push -u origin main
 If using the already initialized workspace checkout, skip `git init` if appropriate and review `git status` before committing. The project has no chosen open-source license; choose and add one before granting reuse rights.
 
 Implementation references: [Streamlit AppTest](https://docs.streamlit.io/develop/api-reference/app-testing/st.testing.v1.apptest) for app integration checks, and [SciPy's Beta distribution](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.beta.html) for posterior quantiles.
+
+## Working with the v0.4 tools
+
+- **Practice scenarios** in the sidebar offers one-shot, away-ball and need-three situations. Select one, then click **Load practice scenario**; selecting its name alone changes nothing.
+- **Model & assumptions → Save or restore a scenario** downloads all game, team, seed and trial settings as versioned JSON. Upload the file and click **Load scenario** to restore it. Values are validated before settings change.
+- **Override only the next home three** sets an optional accuracy for that one shot. Later home threes keep their team accuracy; the chart's Current marker uses the override when enabled.
+- **Swap team policies** exchanges shooting rates, shot mix and durations while preserving scores, clock and possession.
+- **Audit the possession timeline** lists each completed attempt's end time, remaining clock and forced/normal policy.
+- Each choice now shows the expected final margin and 5th–95th outcome percentiles. These describe game outcomes under fixed inputs, not confidence intervals. Mean margin and win probability are different objectives and can rank shots differently.
+- **Download final-margin distributions** exports exact and sampled probabilities as fractions. **Download full analysis JSON** contains the input scenario, outcomes, seed, Wilson intervals and distribution diagnostics, with explicit units.
+- The CSV tab previews records and duration ranges, plots posterior accuracy intervals and provides downloadable validation errors. Semicolon/tab separators and binary/NUL encodings have specific correction guidance.
+
+### Paired Monte Carlo diagnostics
+
+Both choices use matched random trials. For each trial, the difference between the two win indicators is in [-1,1]. The displayed 95% Hoeffding interval bounds its mean with half-width `sqrt(2 * log(40) / trials)`, clipped to [-1,1] and displayed in percentage points. It is deliberately conservative and remains nonzero even when the sampled indicators are identical. It is separate from the individual Wilson intervals and from posterior shooting uncertainty. Exact DP remains the decision's main result.
+
+Total-variation distance is half the sum of absolute probability errors across all final margins. The maximum pointwise error is the largest discrepancy for any single margin. Both are zero for identical distributions.
+
+### Command-line use
+
+```bash
+python -m clutchlab --trials 20000 --seed 42
+python -m clutchlab --scenario my_scenario.json --output analysis.json
+```
+
+The first command writes the demo report to stdout; the second reads a saved scenario and writes a report file. Invalid input exits with code 2 and an actionable error. The CLI and app share the same probability engine, including next-three overrides.
