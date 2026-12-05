@@ -5,7 +5,7 @@ All margins and outcomes are from home's ("our team's") perspective.
 """
 from dataclasses import dataclass
 from math import isfinite, sqrt, log
-from numbers import Integral
+from numbers import Integral, Real
 from typing import Literal
 
 import numpy as np
@@ -22,7 +22,7 @@ def _integer(value: int, name: str, minimum: int | None = None) -> None:
 
 
 def _probability(value: float, name: str) -> None:
-    if not isfinite(value) or not 0 <= value <= 1:
+    if isinstance(value,bool) or not isinstance(value,Real) or not isfinite(value) or not 0 <= value <= 1:
         raise ValueError(f"{name} must be between 0 and 1.")
 
 
@@ -107,6 +107,8 @@ def possession_schedule(state: GameState, home: TeamPolicy, away: TeamPolicy) ->
 def point_probabilities(policy: TeamPolicy, forced_shot: Shot | None = None,
                         forced_three_pct: float | None = None) -> np.ndarray:
     """Probability of 0, 1, 2 and 3 points on one completed possession."""
+    if forced_shot is not None:
+        _integer(forced_shot,"Forced shot")
     if forced_shot not in (None, 2, 3):
         raise ValueError("Forced shot must be 2 or 3.")
     if forced_three_pct is not None:

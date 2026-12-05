@@ -55,7 +55,10 @@ class Scenario:
             if len(content) > 64_000:
                 raise ValueError("Scenario files must be at most 64 KB.")
             payload = json.loads(content, object_pairs_hook=unique_pairs)
-            if not isinstance(payload, dict) or payload.pop("schema_version", None) != 1:
+            if not isinstance(payload,dict):
+                raise ValueError("Expected a scenario JSON object.")
+            version=payload.pop("schema_version",None)
+            if type(version) is not int or version != 1:
                 raise ValueError("Expected scenario schema_version 1.")
             for team in ("home", "away"):
                 payload[team] = TeamPolicy(**payload[team])

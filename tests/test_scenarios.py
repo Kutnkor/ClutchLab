@@ -31,3 +31,10 @@ def test_next_three_override_survives_json_and_control_roundtrips():
     assert Scenario.from_json(scenario.to_json())==scenario
     assert from_controls(scenario.controls())==scenario
     assert scenario.home.three_pct==.36
+
+
+def test_boolean_version_does_not_masquerade_as_schema_one():
+    payload=DEMO_SCENARIO.to_dict()
+    payload["schema_version"]=True
+    with pytest.raises(ValueError,match="schema_version"):
+        Scenario.from_json(json.dumps(payload))

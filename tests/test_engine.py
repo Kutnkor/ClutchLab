@@ -190,3 +190,15 @@ def test_paired_interval_does_not_claim_certainty_from_identical_sample(policy):
     paired=simulate_pair(GameState(0,0),policy,policy,trials=1000)
     assert paired.win_difference==0
     assert paired.win_difference_interval[0]<0<paired.win_difference_interval[1]
+
+
+@pytest.mark.parametrize("value",[True,False,"0.5",None,complex(.5,0)])
+def test_probability_contract_rejects_wrong_numeric_types(value,policy):
+    with pytest.raises(ValueError,match="between 0 and 1"):
+        replace(policy,two_pct=value)
+
+
+@pytest.mark.parametrize("shot",[2.0,True,"3"])
+def test_forced_shot_is_a_whole_integer_choice_even_at_zero_clock(shot,policy):
+    with pytest.raises(ValueError):
+        exact_outcome(GameState(0,0),policy,policy,shot)
