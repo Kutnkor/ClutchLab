@@ -1,4 +1,5 @@
 """Auditable model diagnostics, with no UI dependency."""
+from math import sqrt
 from clutchlab.engine import GameState, TeamPolicy, possession_schedule
 
 
@@ -12,3 +13,17 @@ def possession_timeline(state: GameState, home: TeamPolicy, away: TeamPolicy):
                      "Clock left (s)": remaining,
                      "Shot policy": "Forced decision" if turn.forced else "Normal play"})
     return rows
+
+
+def margin_statistics(outcome):
+    mean = sum(m*p for m,p in outcome.distribution.items())
+    variance = sum((m-mean)**2*p for m,p in outcome.distribution.items())
+    def quantile(q):
+        cumulative=0.0
+        for margin, probability in sorted(outcome.distribution.items()):
+            cumulative += probability
+            if cumulative >= q-1e-14:
+                return margin
+        return max(outcome.distribution)
+    return {"mean": mean, "standard_deviation": sqrt(max(0,variance)),
+            "p05": quantile(.05), "p95": quantile(.95)}

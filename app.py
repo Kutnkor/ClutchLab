@@ -3,7 +3,7 @@ from pathlib import Path
 
 import streamlit as st
 from clutchlab.scenarios import DEMO_SCENARIO, PRESETS, Scenario, from_controls
-from clutchlab.analytics import possession_timeline
+from clutchlab.analytics import possession_timeline, margin_statistics
 
 from clutchlab.charts import BLUE, LIME, distribution_chart, sensitivity_chart
 from clutchlab.data import (CsvValidationError, MAX_DURATION_SECONDS, MIN_SAMPLES,
@@ -156,6 +156,9 @@ with lab:
             c1, c2 = st.columns(2)
             c1.metric("Tie", f"{result.tie:.2%}")
             c2.metric("Loss", f"{result.loss:.2%}")
+            stats = margin_statistics(result)
+            st.caption(f"Expected final margin: {stats['mean']:+.2f} points. 5th–95th percentile: {stats['p05']:+d} to {stats['p95']:+d} points.")
+            st.caption("The percentile range describes game outcomes under fixed inputs; it is not a confidence interval.")
     delta = (three.win - two.win) * 100
     st.caption(f"Take a 3 − Take a 2: {delta:+.4f} percentage points. Differences below 0.1 pp are labelled ‘very close’; this is a display threshold, not a significance test.")
     st.subheader("Where does the decision change?")
