@@ -2,6 +2,7 @@
 from pathlib import Path
 
 import streamlit as st
+from clutchlab.scenarios import DEMO_SCENARIO, PRESETS, Scenario, from_controls
 
 from clutchlab.charts import BLUE, LIME, distribution_chart, sensitivity_chart
 from clutchlab.data import (CsvValidationError, MAX_DURATION_SECONDS, MIN_SAMPLES,
@@ -10,12 +11,7 @@ from clutchlab.engine import (GameState, TeamPolicy, decision_message, exact_out
                              possession_schedule, sensitivity, simulate)
 
 ROOT = Path(__file__).resolve().parent
-DEMO = {
-    "home_score": 72, "away_score": 76, "seconds": 84, "possession": "home",
-    "home_two": 55.0, "home_three": 36.0, "home_share": 40.0, "home_duration": 12,
-    "away_two": 52.0, "away_three": 34.0, "away_share": 35.0, "away_duration": 14,
-    "trials": 20_000, "seed": 42,
-}
+DEMO = DEMO_SCENARIO.controls()
 
 st.set_page_config(page_title="ClutchLab · The next possession", page_icon="🏀", layout="wide")
 st.markdown("""<style>
@@ -50,6 +46,13 @@ def reset_demo():
     st.session_state["workspace_tab"] = "Decision lab"
     st.session_state["data_source"] = "Upload CSV"
     st.session_state["upload_generation"] += 1
+    st.session_state.pop("applied_provenance", None)
+    st.session_state.pop("applied_values", None)
+
+
+def restore_scenario(scenario):
+    st.session_state.update(scenario.controls())
+    st.session_state["workspace_tab"] = "Decision lab"
     st.session_state.pop("applied_provenance", None)
     st.session_state.pop("applied_values", None)
 
@@ -96,6 +99,10 @@ with st.sidebar:
     st.markdown("### Set the situation")
     st.button("Reset to demo", on_click=reset_demo, use_container_width=True)
     st.caption("Demo assumptions: 72–76, 84 seconds, home ball. All example settings can be changed here.")
+    with st.expander("Practice scenarios"):
+        preset = st.selectbox("Starting situation", list(PRESETS), key="preset_choice")
+        st.button("Load practice scenario", on_click=restore_scenario, args=(PRESETS[preset],))
+        st.caption("Illustrative assumptions, ready for you to edit. Choosing a name alone does not change the match.")
     with st.expander("Game state", expanded=True):
         left, right = st.columns(2)
         left.number_input("Home score", 0, 300, key="home_score")
@@ -208,6 +215,18 @@ with data_tab:
             st.dataframe(st.session_state.applied_provenance, hide_index=True, width="stretch")
 
 with model_tab:
+    with st.expander("Save or restore a scenario"):
+        st.download_button("Download scenario JSON", from_controls(st.session_state).to_json(),
+                           "clutchlab_scenario.json", "application/json")
+        saved = st.file_uploader("Restore a scenario JSON", type=["json"], key="scenario_upload")
+        if saved is not None:
+            try:
+                restored = Scenario.from_json(saved.getvalue())
+            except ValueError as error:
+                st.error(str(error))
+            else:
+                st.caption(f"Ready: {restored.home_score}–{restored.away_score}, {restored.seconds} s. Settings change only when you click Load.")
+                st.button("Load scenario", on_click=restore_scenario, args=(restored,))
     st.subheader("A small model, explicit rules")
     st.markdown("""
     - **Clock:** each team has a fixed, positive whole-second possession duration. A shot finishing exactly at the buzzer counts. An unfinished possession scores zero.

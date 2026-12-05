@@ -1,6 +1,6 @@
 """Portable, versioned scenarios shared by the UI and command line."""
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 from clutchlab.engine import GameState, TeamPolicy, _integer
 
@@ -70,6 +70,12 @@ class Scenario:
 
 
 DEMO_SCENARIO = Scenario(72, 76, 84, "home", TeamPolicy(.55, .36, .4, 12), TeamPolicy(.52, .34, .35, 14))
+PRESETS = {
+    "Demo · down four": DEMO_SCENARIO,
+    "One shot · down one": replace(DEMO_SCENARIO, home_score=75, seconds=12),
+    "Tie game · away ball": replace(DEMO_SCENARIO, home_score=76, seconds=27, possession="away"),
+    "Need three · last possession": replace(DEMO_SCENARIO, home_score=73, seconds=12),
+}
 
 
 def from_controls(values):

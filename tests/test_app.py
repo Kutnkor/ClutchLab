@@ -61,7 +61,7 @@ def test_csv_preview_apply_and_reset_flow():
     next(b for b in app.button if b.label == "Reset to demo").click().run()
     assert not app.exception
     assert app.radio(key="data_source").value == "Upload CSV"
-    assert app.number_input(key="home_two").value == 55
+    assert app.number_input(key="home_two").value == pytest.approx(55)
 
 
 def test_the_ui_can_prefer_two_or_label_a_near_tie():
@@ -94,7 +94,7 @@ def test_uploaded_bytes_validation_and_missing_category_fallback(monkeypatch, co
     if not valid:
         assert any("CSV rejected" in x.value for x in app.error)
         assert app.dataframe[0].value["CSV line"].tolist() == [1 if not content else 2]
-        assert app.number_input(key="home_two").value == 55
+        assert app.number_input(key="home_two").value == pytest.approx(55)
         assert not any(b.label == "Apply CSV estimates to model" for b in app.button)
     else:
         next(b for b in app.button if b.label == "Apply CSV estimates to model").click().run()
