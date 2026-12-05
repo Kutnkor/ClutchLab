@@ -92,3 +92,16 @@ def test_row_limit_rejects_whole_file_at_the_first_excess_line():
     with pytest.raises(CsvValidationError) as info:
         parse_csv(HEADER+"home,2,1,10\n"*50_001)
     assert info.value.issues[0].line==50_002
+
+
+@pytest.mark.parametrize("separator",[";","\t"])
+def test_wrong_separator_has_an_actionable_message(separator):
+    with pytest.raises(CsvValidationError,match="Use commas"):
+        parse_csv(HEADER.replace(",",separator))
+
+
+def test_nul_byte_has_line_number_and_encoding_guidance():
+    with pytest.raises(CsvValidationError) as info:
+        parse_csv(HEADER+"home,2,1,10\x00\n")
+    assert info.value.issues[0].line==2
+    assert "UTF-8" in str(info.value)

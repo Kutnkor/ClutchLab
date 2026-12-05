@@ -45,11 +45,15 @@ def parse_csv(content: bytes | str) -> list[ShotRecord]:
             content = content.decode("utf-8-sig")
         except UnicodeDecodeError as error:
             raise CsvValidationError([CsvIssue(1, "Use a UTF-8 encoded CSV file.")]) from error
+    if "\x00" in content:
+        line = content[:content.index("\x00")].count("\n") + 1
+        raise CsvValidationError([CsvIssue(line,"NUL byte found; export the file as UTF-8 CSV, not UTF-16 or binary.")])
     reader = csv.reader(io.StringIO(content.lstrip("\ufeff")), strict=True)
     try:
         header = next(reader, None)
         if header is None or len(header) != 4 or set(header) != set(SCHEMA):
-            raise CsvValidationError([CsvIssue(1, "Expected exactly these four columns: " + ",".join(SCHEMA))])
+            hint = " Use commas, not semicolons or tabs, as separators." if header and len(header)==1 and any(x in header[0] for x in (";","\t")) else ""
+            raise CsvValidationError([CsvIssue(1, "Expected exactly these four columns: " + ",".join(SCHEMA) + "." + hint)])
         rows, issues = [], []
         while True:
             line = reader.line_num + 1
